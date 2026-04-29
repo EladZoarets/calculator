@@ -1,0 +1,38 @@
+{
+  "rate": {
+    "percent_to_decimal": 0.01,
+    "decimal_to_percent": 100.0,
+    "percent_to_bps": 100.0,
+    "bps_to_percent": 0.01,
+    "decimal_to_bps": 10000.0,
+    "bps_to_decimal": 0.0001
+  },
+  "time": {
+    "days_to_months": 0.032855,
+    "months_to_days": 30.4375,
+    "days_to_quarters": 0.010952,
+    "quarters_to_days": 91.3125,
+    "days_to_years": 0.002738,
+    "years_to_days": 365.25,
+    "months_to_quarters": 0.333333,
+    "quarters_to_months": 3.0,
+    "months_to_years": 0.083333,
+    "years_to_months": 12.0,
+    "quarters_to_years": 0.25,
+    "years_to_quarters": 4.0
+  },
+  "currency": {
+    "USD_to_EUR": 0.92,
+    "EUR_to_USD": 1.087,
+    "USD_to_ILS": 3.71,
+    "ILS_to_USD": 0.2695,
+    "USD_to_GBP": 0.79,
+    "GBP_to_USD": 1.266,
+    "EUR_to_ILS": 4.039,
+    "ILS_to_EUR": 0.2476,
+    "EUR_to_GBP": 0.86,
+    "GBP_to_EUR": 1.163,
+    "ILS_to_GBP": 0.213,
+    "GBP_to_ILS": 4.696
+  }
+}

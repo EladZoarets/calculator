@@ -66,6 +66,80 @@ class TestEvaluateRequest:
         with pytest.raises(ValidationError):
             EvaluateRequest()  # type: ignore[call-arg]
 
+    # -----------------------------------------------------------------------
+    # Variable key validation
+    # -----------------------------------------------------------------------
+
+    def test_valid_variable_key_accepted(self):
+        req = EvaluateRequest(expression="rate", variables={"rate": 0.05})
+        assert req.variables["rate"] == 0.05
+
+    def test_variable_key_with_underscore_prefix_accepted(self):
+        req = EvaluateRequest(expression="_x + 1", variables={"_x": 3.0})
+        assert req.variables["_x"] == 3.0
+
+    def test_variable_key_with_digits_accepted(self):
+        req = EvaluateRequest(expression="var1", variables={"var1": 7.0})
+        assert req.variables["var1"] == 7.0
+
+    def test_variable_key_with_space_rejected(self):
+        with pytest.raises(ValidationError) as exc_info:
+            EvaluateRequest(expression="x", variables={"x y": 1.0})
+        errors = exc_info.value.errors()
+        assert any(e["loc"] == ("variables",) for e in errors)
+
+    def test_variable_key_with_semicolon_rejected(self):
+        with pytest.raises(ValidationError) as exc_info:
+            EvaluateRequest(
+                expression="x",
+                variables={"y; __import__('os').system('id')": 1.0},
+            )
+        errors = exc_info.value.errors()
+        assert any(e["loc"] == ("variables",) for e in errors)
+
+    def test_variable_key_starting_with_digit_rejected(self):
+        with pytest.raises(ValidationError) as exc_info:
+            EvaluateRequest(expression="x", variables={"1x": 1.0})
+        errors = exc_info.value.errors()
+        assert any(e["loc"] == ("variables",) for e in errors)
+
+    def test_variable_key_dunder_reserved(self):
+        with pytest.raises(ValidationError) as exc_info:
+            EvaluateRequest(expression="x", variables={"__import__": 1.0})
+        errors = exc_info.value.errors()
+        assert any(e["loc"] == ("variables",) for e in errors)
+
+    def test_variable_key_exceeding_64_chars_rejected(self):
+        long_key = "a" * 65
+        with pytest.raises(ValidationError) as exc_info:
+            EvaluateRequest(expression="x", variables={long_key: 1.0})
+        errors = exc_info.value.errors()
+        assert any(e["loc"] == ("variables",) for e in errors)
+
+    def test_variable_key_exactly_64_chars_accepted(self):
+        key = "a" * 64
+        req = EvaluateRequest(expression=key, variables={key: 1.0})
+        assert key in req.variables
+
+    # -----------------------------------------------------------------------
+    # Combined-length guard
+    # -----------------------------------------------------------------------
+
+    def test_combined_length_within_limit_accepted(self):
+        # expression=10 chars, one variable "x = 1.0" = 7 chars => well within 2000
+        req = EvaluateRequest(expression="x + 1.0", variables={"x": 1.0})
+        assert req.expression == "x + 1.0"
+
+    def test_combined_length_exceeds_limit_rejected(self):
+        # expression alone is 1000 chars (max); add variables to push it over 2000
+        expr = "x" * 1000
+        # Each variable assignment: "var_NNN = 1.0" ~ 13 chars; 80 of them ~ 1040 chars
+        variables = {f"var{i:03d}": 1.0 for i in range(80)}
+        with pytest.raises(ValidationError) as exc_info:
+            EvaluateRequest(expression=expr, variables=variables)
+        errors = exc_info.value.errors()
+        assert any("Combined length" in str(e.get("msg", "")) for e in errors)
+
 
 # ---------------------------------------------------------------------------
 # EvaluateResponse
