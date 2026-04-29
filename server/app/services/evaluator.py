@@ -73,7 +73,7 @@ def _extract_error(error_list) -> str:
     return str(message)
 
 
-def _do_evaluate(expression: str, variables: Optional[dict[str, float]] = None) -> dict:
+def _do_evaluate(expression: str, variables: Optional[dict[str, float]] = None, original: Optional[str] = None) -> dict:
     """
     Inner evaluation logic executed inside the thread pool.
 
@@ -100,23 +100,28 @@ def _do_evaluate(expression: str, variables: Optional[dict[str, float]] = None) 
         for k, v in variables.items():
             interp.symtable[k] = v
 
+    # Translate ^ to ** so users can write 5^2 instead of 5**2.
+    # Financial expressions never contain string literals, so a plain replace is safe.
+    display_expr = original or expression
+    expression = expression.replace("^", "**")
+
     result = interp(expression)
 
     if interp.error:
         return {
             "result": None,
             "error": _extract_error(interp.error),
-            "parsed": expression,
+            "parsed": display_expr,
         }
 
     if result is None:
         return {
             "result": None,
             "error": "Expression produced no result",
-            "parsed": expression,
+            "parsed": display_expr,
         }
 
-    return {"result": float(result), "error": None, "parsed": expression}
+    return {"result": float(result), "error": None, "parsed": display_expr}
 
 
 def evaluate(expression: str, variables: Optional[dict[str, float]] = None) -> dict:
@@ -143,7 +148,7 @@ def evaluate(expression: str, variables: Optional[dict[str, float]] = None) -> d
         error   : str | None
         parsed  : str   (the original expression, echoed back)
     """
-    future = _EXECUTOR.submit(_do_evaluate, expression, variables)
+    future = _EXECUTOR.submit(_do_evaluate, expression, variables, expression)
     try:
         return future.result(timeout=EVAL_TIMEOUT)
     except concurrent.futures.TimeoutError:

@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast'
 import { HistoryContext, useHistoryState, useHistory } from './hooks/useHistory'
 import ExpressionInput from './components/ExpressionInput/ExpressionInput'
 import ResultDisplay from './components/ResultDisplay/ResultDisplay'
+import ConversionWidget from './components/ConversionWidget/ConversionWidget'
 import HistoryPanel from './components/HistoryPanel/HistoryPanel'
 import type { EvaluateResponse } from './types'
 
@@ -34,6 +35,7 @@ function AppContent() {
             initialExpression={pendingExpression}
           />
           <ResultDisplay result={lastResult} />
+          <ConversionWidget />
         </div>
         <div className="lg:col-span-1">
           <HistoryPanel onRerun={setPendingExpression} />
